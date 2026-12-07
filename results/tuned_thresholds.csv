@@ -1,0 +1,7 @@
+lambda,global_threshold,t_zip,t_phone,t_dob,t_name,t_email,t_alnum_id,spell_t_zip,spell_t_phone,spell_t_dob,spell_t_name,spell_t_email,spell_t_alnum_id,spell_action_zip,spell_action_phone,spell_action_dob,spell_action_name,spell_action_email,spell_action_alnum_id
+0.02,1.01,0.95,1.01,0.85,0.95,1.01,1.01,0.9,0.85,0.95,0.95,0.9,0.9,spell,spell,spell,spell,spell,spell
+0.05,1.01,0.95,1.01,0.85,0.95,1.01,1.01,0.95,0.85,0.9,0.95,0.9,0.9,read_back,spell,spell,spell,spell,spell
+0.1,0.9,0.8,1.01,0.85,0.9,0.85,0.9,0.8,0.7,0.85,0.85,0.8,0.9,read_back,spell,read_back,spell,spell,spell
+0.2,0.85,0.7,0.9,0.85,0.9,0.85,0.9,0.7,0.65,0.85,0.75,0.7,0.9,read_back,spell,read_back,spell,spell,spell
+0.4,0.8,0.5,0.7,0.75,0.8,0.7,0.8,0.4,0.55,0.5,0.65,0.6,0.8,spell,spell,spell,spell,spell,spell
+

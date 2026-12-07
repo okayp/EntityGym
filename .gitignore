@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Test and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Platform files
+.DS_Store
+Thumbs.db
+
+# Training outputs are reproducible and can grow substantially.
+# Keep the checked-in trained models and published results, but ignore new logs.
+logs/
+

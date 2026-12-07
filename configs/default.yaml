@@ -1,0 +1,405 @@
+# EntityGym default configuration.
+#
+# Every number used by the simulator, the environment reward and the time model
+# lives in this file. The values below are ASSUMPTIONS chosen to match the rough
+# magnitudes reported in public ASR entity benchmarks (alphanumerics and names
+# are by far the worst categories); they are not calibrated from real call data.
+
+seed: 0
+
+# ---------------------------------------------------------------------------
+# Entities
+# ---------------------------------------------------------------------------
+entities:
+  types: [zip, phone, dob, name, email, alnum_id]
+  type_weights: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  entities_per_call:
+    min: 3
+    max: 5
+
+  zip:
+    length: 5
+
+  phone:
+    area_codes: ["212", "310", "415", "503", "617", "646", "702", "773", "857", "919"]
+    fictional_exchange_prob: 0.35   # use the "555" exchange reserved for fiction
+    fictional_exchange: "555"
+
+  dob:
+    year_min: 1940
+    year_max: 2007
+
+  name:
+    first:
+      [Aisling, Alejandro, Amara, Benedict, Caitlin, Catherine, Deirdre, Dmitri,
+       Eoghan, Fatima, Geoffrey, Hyunwoo, Ingrid, Jon, Kwame, Liesl, Mateo,
+       Niamh, Oluwaseun, Priya, Rhys, Siobhan, Thaddeus, Xiomara, Yuki, Zara]
+    last:
+      [Abernathy, Baptiste, Caoimhin, Dziedzic, Eriksson, Fitzwilliam, Gallagher,
+       Hernandez, Ivanova, Jankowski, Kearney, Lefebvre, Mbeki, Nguyen, Okonkwo,
+       Pfeiffer, Quintanilla, Rasmussen, Schmidt, Thibodeaux, Ueda, Vasquez,
+       Wojcik, Xu, Yamamoto, Zielinski]
+
+  email:
+    domains: ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "protonmail.com"]
+    separators: [".", "_", ""]
+    separator_weights: [0.5, 0.2, 0.3]
+    initial_only_prob: 0.45        # "j.doe" vs "jane.doe"
+    digit_suffix_prob: 0.5
+    digit_suffix_max: 99
+
+  alnum_id:
+    length: 6
+    alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+# ---------------------------------------------------------------------------
+# Caller simulator
+# ---------------------------------------------------------------------------
+callers:
+  profiles:
+    clear:
+      asr_multiplier: 0.5
+      catch_prob: 0.95      # probability of catching a WRONG read-back
+      weight: 0.25
+    average:
+      asr_multiplier: 1.0
+      catch_prob: 0.88
+      weight: 0.40
+    hard_to_recognize:
+      asr_multiplier: 2.5
+      catch_prob: 0.85
+      weight: 0.20
+    distracted:
+      asr_multiplier: 1.2
+      catch_prob: 0.65
+      weight: 0.15
+  # Probability of saying "yes" to a read-back that is actually CORRECT.
+  confirm_correct_prob: 0.98
+
+noise:
+  levels:
+    low:
+      multiplier: 1.0
+      weight: 0.30
+      index: 0.2            # value used for the observable noise estimate
+    medium:
+      multiplier: 1.6
+      weight: 0.45
+      index: 0.5
+    high:
+      multiplier: 2.5
+      weight: 0.25
+      index: 0.8
+  # The agent never observes the true level, only index + N(0, std). The std is
+  # ~0.6x the gap between adjacent levels, so the estimate is informative but
+  # the levels overlap heavily and can never be read off with certainty.
+  observation_noise_std: 0.18
+
+# ---------------------------------------------------------------------------
+# ASR error + confidence model
+# ---------------------------------------------------------------------------
+asr:
+  backend: simulated
+
+  mode_factors:
+    initial: 1.0
+    repeat: 0.7
+    spell: 0.2
+
+  max_error_prob: 0.95
+  length_exponent: 0.5
+
+  # Whole-entity error probability for an `average` caller, `medium` noise,
+  # `initial` pass. The tests check the simulator reproduces these.
+  targets_average_medium_initial:
+    zip: 0.03
+    phone: 0.08
+    dob: 0.08
+    name: 0.25
+    email: 0.30
+    alnum_id: 0.40
+
+  # base_error_rate = target / (average caller 1.0 x medium noise 1.6)
+  base_error_rate:
+    zip: 0.018750
+    phone: 0.050000
+    dob: 0.050000
+    name: 0.156250
+    email: 0.187500
+    alnum_id: 0.250000
+
+  # Mean normalized length of each type; the length factor is
+  # (length / reference_length) ** length_exponent.
+  reference_length:
+    zip: 5
+    phone: 10
+    dob: 8
+    name: 14.93
+    email: 24.95
+    alnum_id: 6
+
+  # Number of character-level edits applied when a pass is corrupted.
+  n_edits:
+    "1": 0.70
+    "2": 0.20
+    "3": 0.10
+
+  confidence:
+    # Beta parameters for the confidence score, conditioned on whether the pass
+    # was actually correct. Deliberately overlapping: confidence is informative
+    # but never reveals the ground truth.
+    correct: {alpha: 4.0, beta: 2.0}
+    incorrect: {alpha: 2.5, beta: 3.0}
+    target_auroc: [0.75, 0.85]
+
+  confusions:
+    # Acoustically confusable letters: the "E-set" plus the usual suspects.
+    letters:
+      A: [J, K, H, E]
+      B: [D, P, V, E, C]
+      C: [D, E, T, Z, S]
+      D: [B, T, E, P, G]
+      E: [B, D, G, P, C]
+      F: [S, X]
+      G: [J, D, T, E]
+      H: [A, F]
+      I: [Y, E]
+      J: [A, K, G]
+      K: [A, J, Q]
+      L: [M, N]
+      M: [N]
+      N: [M, L]
+      O: [U]
+      P: [B, T, D, V, E]
+      Q: [K, U]
+      R: [L, A]
+      S: [F, X, Z]
+      T: [D, P, E, B, G]
+      U: [O, Q, W]
+      V: [B, D, P, Z]
+      W: [U, R]
+      X: [S, F]
+      Y: [I]
+      Z: [C, S, T, V]
+    digits:
+      "0": ["8", "4"]
+      "1": ["7", "9"]
+      "2": ["3", "8"]
+      "3": ["2", "8"]
+      "4": ["5", "0"]
+      "5": ["9", "1", "4"]
+      "6": ["7", "8"]
+      "7": ["1", "6"]
+      "8": ["0", "3", "6"]
+      "9": ["5", "1"]
+    # Letter/digit cross confusions, only meaningful for alphanumeric IDs
+    # ("oh" vs zero, "ess" vs five...).
+    alnum_cross:
+      "0": [O, D]
+      "1": [I, L]
+      "2": [Z]
+      "4": [A]
+      "5": [S]
+      "8": [B, H]
+      O: ["0"]
+      I: ["1"]
+      L: ["1"]
+      S: ["5"]
+      B: ["8"]
+      Z: ["2"]
+    # "thirteen" vs "thirty", "fifteen" vs "fifty" (day-of-month field).
+    teen_tens:
+      "13": "30"
+      "30": "13"
+      "14": "40"
+      "40": "14"
+      "15": "50"
+      "50": "15"
+
+    # Operation mixes per entity family. Weights are renormalized if an
+    # operation is unavailable for a given value.
+    digit_ops:
+      substitute: 0.60
+      drop: 0.20
+      duplicate: 0.08
+      transpose: 0.12
+    long_sequence_min_length: 7   # drop/duplicate only happen in long sequences
+    dob_ops:
+      substitute: 0.40
+      month_day_swap: 0.25
+      teen_tens: 0.35
+    alnum_ops:
+      substitute: 0.70
+      cross: 0.20
+      transpose: 0.10
+    name_ops:
+      variant: 0.50
+      phonetic: 0.30
+      letter: 0.20
+    email_ops:
+      domain_mangle: 0.35
+      local_letter: 0.30
+      separator_swap: 0.20
+      drop_digit: 0.15
+
+    # Plausible alternative spellings heard for a name part.
+    name_variants:
+      jon: [john, johnn]
+      john: [jon]
+      catherine: [kathryn, katherine, cathryn]
+      caitlin: [kaitlyn, katelyn, caitlyn]
+      siobhan: [shivon, shavaun, shevaun]
+      niamh: [neve, neave, nieve]
+      aisling: [ashling, ashlyn]
+      eoghan: [owen, eoin]
+      rhys: [reese, rees]
+      geoffrey: [jeffrey, jeffery]
+      ingrid: [ingrit, inrid]
+      liesl: [leesl, liesel]
+      priya: [preya, pria]
+      yuki: [yukie, yuky]
+      zara: [sara, zahra]
+      amara: [amarah, omara]
+      fatima: [fatema, fathima]
+      kwame: [kwami, quame]
+      mateo: [matteo, mateo]
+      dmitri: [dimitri, dmitry]
+      thaddeus: [thadeus, thadius]
+      xiomara: [ziomara, chiomara]
+      oluwaseun: [oluwasean, oluwashaun]
+      hyunwoo: [hyunwu, hyonwoo]
+      alejandro: [alejandra, alehandro]
+      benedict: [benedick, bennedict]
+      deirdre: [deidre, dierdre]
+      kearney: [carney, kerney, kearny]
+      nguyen: [win, nuyen, newyen]
+      schmidt: [smith, shmit, schmit]
+      gallagher: [galagher, gallaher]
+      pfeiffer: [fifer, pfifer, feiffer]
+      caoimhin: [kevin, queevin]
+      thibodeaux: [thibodeau, tibodoe]
+      wojcik: [voycheck, wojcek]
+      zielinski: [zelinski, zielenski]
+      dziedzic: [jedzic, dziedzik]
+      lefebvre: [lefever, lefebre]
+      rasmussen: [rasmusen, rassmussen]
+      eriksson: [erikson, ericsson]
+      jankowski: [yankowski, jankoski]
+      okonkwo: [okonquo, okonko]
+      mbeki: [embeki, bekki]
+      abernathy: [abernethy, abernatty]
+      baptiste: [batiste, baptist]
+      fitzwilliam: [fitswilliam, fitzwillium]
+      hernandez: [fernandez, hernandes]
+      ivanova: [ivanoba, ivonova]
+      quintanilla: [quintania, kintanilla]
+      ueda: [weda, ueta]
+      vasquez: [vasques, vazquez]
+      yamamoto: [yamamotto, yamomoto]
+      xu: [shu, zu]
+
+    phonetic_substitutions:
+      - [ph, f]
+      - [f, ph]
+      - [ck, k]
+      - [c, k]
+      - [k, c]
+      - [ie, y]
+      - [y, ie]
+      - [ea, ee]
+      - [ei, ie]
+      - [th, t]
+      - [s, z]
+      - [nn, n]
+      - [ll, l]
+      - [tt, t]
+      - [mm, m]
+
+    domain_variants:
+      "gmail.com": ["gmal.com", "gmial.com", "g mail.com", "gmail.co", "gmail.con"]
+      "yahoo.com": ["yaho.com", "yahoo.co", "yahu.com", "ya hoo.com"]
+      "outlook.com": ["outlok.com", "outlook.co", "out look.com"]
+      "hotmail.com": ["hotmal.com", "hot mail.com", "hotmail.co"]
+      "icloud.com": ["iclod.com", "i cloud.com", "icloud.co"]
+      "protonmail.com": ["protonmal.com", "proton mail.com", "protomail.com"]
+
+# ---------------------------------------------------------------------------
+# Time cost model (seconds)
+# ---------------------------------------------------------------------------
+timing:
+  accept: {fixed: 0.0, per_char: 0.0}
+  read_back: {fixed: 2.0, per_char: 0.35}
+  ask_spell: {fixed: 3.0, per_char: 0.6}
+  ask_repeat: {fixed: 1.5, per_char: 0.3}
+  # Caller volunteering the correction after rejecting a read-back.
+  correction: {fixed: 1.5, per_char: 0.3}
+  initial_pass: {fixed: 0.0, per_char: 0.0}   # free: every policy pays it equally
+
+# ---------------------------------------------------------------------------
+# Environment / reward
+# ---------------------------------------------------------------------------
+env:
+  max_actions_per_entity: 5     # then ACCEPT is forced
+  reward:
+    correct: 10.0
+    wrong: -30.0
+    lambda_time: 0.1            # reward penalty per second
+  obs:
+    # Divisors used to squash raw counts into [0, 1]; purely cosmetic for the
+    # policy, but they must be >= the largest value the simulator can produce.
+    max_entity_length: 40
+    max_passes: 6
+
+# ---------------------------------------------------------------------------
+# Evaluation
+# ---------------------------------------------------------------------------
+eval:
+  # Held-out evaluation seeds, disjoint from the tuning/training seeds below.
+  n_calls: 5000
+  seed_base: 1000000
+
+  tuning:
+    n_calls: 2000
+    seed_base: 0
+    # Confidence thresholds searched for the ConfidenceThreshold sweep and for
+    # the per-type grid search.
+    threshold_grid: [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
+                     0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.01]
+    # Verification actions the per-type grid search may choose between.
+    verify_actions: [read_back, spell]
+
+  bootstrap:
+    n_resamples: 1000
+    ci: 0.95
+    seed: 7
+
+  # Lambda values for the frontier sweep (RL in M4, baselines tuned per lambda).
+  lambda_sweep: [0.02, 0.05, 0.1, 0.2, 0.4]
+
+# ---------------------------------------------------------------------------
+# Reinforcement learning (PPO via Stable-Baselines3)
+# ---------------------------------------------------------------------------
+rl:
+  algo: PPO
+  policy: MlpPolicy
+  total_timesteps: 300000
+  n_envs: 8
+  # Training seeds. Training calls are drawn from a stream started here and are
+  # never the held-out evaluation calls (eval.seed_base).
+  seed: 20000
+  net_arch: [64, 64]
+  hyperparams:
+    learning_rate: 0.0003
+    n_steps: 256          # x n_envs = 2048 transitions per update
+    batch_size: 256
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    ent_coef: 0.01        # the one deviation from SB3 defaults (0.0): keeps the
+                          # policy exploring past the "just accept" attractor
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+  model_dir: models
+  log_dir: logs
+
