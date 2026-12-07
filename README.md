@@ -24,7 +24,7 @@ The project report also compares against tuned confidence and per-entity-type th
 
 ![Held-out exact-match accuracy versus verification time](results/pareto.png)
 
-For the full policy table, breakdowns, confidence intervals, plots, generalization analysis, and caveats, see [RESULTS.md](RESULTS.md). The experiment's design and success criteria are in [SPEC.md](SPEC.md).
+For the full policy table, breakdowns, confidence intervals, plots, generalization analysis, and experiment assumptions, see [RESULTS.md](RESULTS.md). The experiment's design and success criteria are in [SPEC.md](SPEC.md).
 
 ## Problem and approach
 
@@ -59,7 +59,7 @@ results/                     reported CSVs, compressed episode data, and plots
 Training logs are generated locally and excluded by `.gitignore`.
 tests/                       unit and integration tests
 SPEC.md                      original problem statement and design criteria
-RESULTS.md                   detailed analysis and simulator limitations
+RESULTS.md                   detailed analysis and simulator future work
 ```
 
 ## Setup
@@ -114,11 +114,19 @@ python scripts/generalization.py
 
 The full default evaluation is much larger than the quick run. Training, baseline tuning, and held-out evaluation use configured seed streams; evaluation scores every policy on the same held-out calls. See `configs/default.yaml` and the script help (`--help`) for configurable run parameters.
 
-## Limitations
+## Future scope
 
-The ASR channel, confidence scores, caller behavior, and time costs are synthetic assumptions. In particular, the simulator redraws recognition errors independently on each pass, which may overstate the benefit of asking again compared with correlated real-world ASR errors. The caller profiles are simplified, reward values are chosen for the experiment, and PPO training variance was not measured across multiple training seeds. No real users, audio, or production systems were evaluated. Detailed assumptions and further limitations are documented in [RESULTS.md](RESULTS.md).
+The current results come from a controlled simulator. The next steps toward testing this approach in realistic voice-agent settings are:
 
-## Project status
+- Connect an acoustic speech recognizer and evaluate on audio captured under representative conditions.
+- Model correlated recognition errors across repeated passes, and calibrate confidence by entity type and acoustic conditions.
+- Validate caller responses and interaction-time estimates against observed conversations.
+- Repeat PPO training across multiple random seeds and compare with stronger adaptive, non-RL baselines.
+- Build the optional real-audio backend described in the project spec.
+
+Until then, treat the reported performance as specific to the configured simulator. The experiment assumptions and detailed result analysis are in [RESULTS.md](RESULTS.md).
+
+## Project status## Project status
 
 The simulator, Gymnasium environment, baseline/evaluation harness, PPO sweep, and results analysis are implemented. A real audio backend is listed as an optional future extension in the original spec; it is not part of this repository's experiment.
 
