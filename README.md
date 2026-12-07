@@ -59,7 +59,7 @@ results/                     reported CSVs, compressed episode data, and plots
 Training logs are generated locally and excluded by `.gitignore`.
 tests/                       unit and integration tests
 SPEC.md                      original problem statement and design criteria
-RESULTS.md                   detailed analysis and simulator future work
+RESULTS.md                   detailed experiment assumptions and result analysis
 ```
 
 ## Setup
@@ -129,6 +129,8 @@ Until then, treat the reported performance as specific to the configured simulat
 ## Project status## Project status
 
 The simulator, Gymnasium environment, baseline/evaluation harness, PPO sweep, and results analysis are implemented. A real audio backend is listed as an optional future extension in the original spec; it is not part of this repository's experiment.
+
+
 
 
 
