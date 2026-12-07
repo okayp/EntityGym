@@ -1,6 +1,17 @@
 
-README.md:59:Training logs are generated locally and excluded by `.gitignore`.`r`ntests/                       unit 
-and integration tests
+README.md:59:Training logs are generated locally and excluded by `.gitignore`.
+entitygym/                  environment, ASR/caller simulation, policies, evaluation
+scripts/                    training, evaluation, demos, traces, and calibration
+models/                     saved PPO policies (including caller-holdout runs)
+results/                     reported CSVs, compressed episode data, and plots
+Training logs are generated locally and excluded by `.gitignore`.
+tests/                       unit and integration tests
+SPEC.md                      original problem statement and design criteria
+RESULTS.md                   detailed analysis and simulator limitations
+```
+
+## Setup
+
 # EntityGym
 
 **An RL benchmark for deciding when a voice agent should verify an exact value.**
@@ -59,7 +70,8 @@ entitygym/                  environment, ASR/caller simulation, policies, evalua
 scripts/                    training, evaluation, demos, traces, and calibration
 models/                     saved PPO policies (including caller-holdout runs)
 results/                     reported CSVs, compressed episode data, and plots
-Training logs are generated locally and excluded by `.gitignore`.`r`ntests/                       unit and integration tests
+Training logs are generated locally and excluded by `.gitignore`.
+tests/                       unit and integration tests
 SPEC.md                      original problem statement and design criteria
 RESULTS.md                   detailed analysis and simulator limitations
 ```
@@ -123,6 +135,7 @@ The ASR channel, confidence scores, caller behavior, and time costs are syntheti
 ## Project status
 
 The simulator, Gymnasium environment, baseline/evaluation harness, PPO sweep, and results analysis are implemented. A real audio backend is listed as an optional future extension in the original spec; it is not part of this repository's experiment.
+
 
 
 
